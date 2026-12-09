@@ -43,7 +43,11 @@ fn published() -> Publication {
                 Health::Stressed,
                 "of its latest 10 handed in memory, ...",
             ),
-            said("ReceiveLocation/in", Health::Fine, "started at https://h/in"),
+            said(
+                "ReceiveLocation/in",
+                Health::Fine,
+                "started at https://h/in",
+            ),
         ],
         counts: vec![
             count("ReceiveLocation", Counted::Streams, 3),
