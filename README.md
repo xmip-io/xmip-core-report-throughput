@@ -1,49 +1,49 @@
-# Xmip repository template — Rust
+# xmip-core-report-throughput
 
-This repository is the starter snapshot for a Rust Xmip module repository. It is
-not an Xmip runtime capability.
+The Throughput and latency Report: what moved through each Receive
+Location, Subscription and Send Port of the node running here since it
+started, and the median from a document's drop to its arrival. A Report of
+[xmip-core-report](https://github.com/xmip-io/xmip-core-report), a module
+of its own as every Report is (ADR-0072, amendment 2026-12-09), one of
+Xmip's own, which xmip-core-operate carries into the runtime's list
+(`operate::reports`).
 
-For a .NET 11 surface — the PowerShell module, the desktop graphical user
-interface (GUI) in .NET Multi-platform App UI (MAUI) or the Blazor web GUI
-— use
-[xmip-template-dotnet](https://github.com/xmip-io/xmip-template-dotnet)
-instead. Architecture decision record ADR-0014: those surfaces are .NET 11
-over the C application binary interface (ABI); the command line is Rust, on
-the runtime's traits (amendments 2026-10-12 and 2026-11-17).
+## What it reads
 
-A repository generated from this template has independent history. Later
-template changes do not rewrite generated repositories, but for one file:
-`.github/workflows/verify.yml`, which `Sync-XmipEstate -Workflow` writes from
-here into every module, and `test/Workflow.Test.ps1` in the estate holds the
-same.
+A Report of data that already exists, which the runtime reads itself from
+the node running on this computer: what the node publishes of itself now,
+asked once at the local endpoint its configuration names (`[operate]
+local`, else `xmip-<node>`), and nothing else, so it says what every other
+surface of the node says (ADR-0072, amendment 2026-12-09; `src/lib.rs`,
+read by `report::published`). A node not running here is refused, in why.
+A row per Receive Location, Subscription and Send Port the node counted
+at, named beneath the node — `receive/orders`, `send/invoices` — with what
+moved through it since the node started: the Streams each Receive Location
+took, the Journeys each Subscription routed, the Messages each Send Port
+sent and those that failed, and the median from a document's drop to its
+arrival over the Port's latest sends. Its state is the mood the node says
+of it — *done*, *exhausted*, *stressed*, *holding*, *working*, *paused*,
+*fine*, the tally in that order — and in full what the node says beside
+it, the median of each step of a send among it, each figure behind it by
+its scope, its word and its value.
 
-## Before implementation
+**The time from a document's drop to its arrival** is measured once, by
+the node that sends it, as the send ends (`latency_us`, at the Send
+Port's scope; `observe::Counted::Latency`): from when its transport
+handed it over, on the node's own clock, where its Publication handed it
+on in memory; else from when its arrival was concluded on the node that
+received it, against the sending node's clock. The median over the Port's
+latest hundred sends is published, and each one costs a clock reading and
+a place among them. The Topology draws it on a link a node delivers to a
+Party over (`TopologyLink.latency_ms`).
 
-Follow [TEMPLATE_SETUP.md](TEMPLATE_SETUP.md), and item 3 first. The new
-repository must be classified and declared in the authoritative Xmip
-architecture manifest before its responsibility or dependencies are treated as
-accepted architecture.
+## Opening it
 
-## Building
+`xmip report 'Throughput and latency' --configuration <path> [--node
+<node>]`, `Get-XmipReport -Name 'Throughput and latency' -Configuration
+<path>` and the Reports view open it.
 
-A module builds only inside the Xmip estate. Mounted there, it is a member of
-the estate's one Cargo workspace and takes its version, edition, license,
-publish setting and lints from the estate's root `Cargo.toml`, and its
-toolchain from the root's `rust-toolchain.toml` (ADR-0016, amendment
-2026-11-27); it writes its own only where it differs.
+## Tests
 
-## Shared governance
-
-Repository-specific licensing remains explicit in [LICENSE](LICENSE).
-Contribution, security, support, issue and pull-request defaults are inherited
-from [xmip-io/.github](https://github.com/xmip-io/.github) when they are
-not overridden locally.
-
-## Verification
-
-The included workflow is manual-only and calls the versioned shared workflow at
-`xmip-io/.github@v1`. It does not run on pushes, pull requests or a
-schedule.
-
-The ordered stages are formatting, semantic analysis, linting, compilation and
-linking, and test execution. Packaging and publishing are not configured.
+`src/tests.rs`, over the one installation a test composes
+(`report::fixture::Composed`), publishing what a test says.
