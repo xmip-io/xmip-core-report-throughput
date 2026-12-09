@@ -39,23 +39,23 @@ fn published() -> Publication {
         node: node(),
         records: vec![
             said(
-                "send/out",
+                "SendPort/out",
                 Health::Stressed,
                 "of its latest 10 handed in memory, ...",
             ),
-            said("receive/in", Health::Fine, "started at https://h/in"),
+            said("ReceiveLocation/in", Health::Fine, "started at https://h/in"),
         ],
         counts: vec![
-            count("receive", Counted::Streams, 3),
-            count("receive/in", Counted::Streams, 12),
-            count("process/orders", Counted::Journeys, 11),
-            count("send/out", Counted::Messages, 10),
-            count("send/out", Counted::Failed, 2),
-            count("send/out", Counted::Retrying, 1),
-            count("send/out", Counted::Latency, 12_345),
-            count("send/idle", Counted::Messages, 0),
-            count("send/idle", Counted::Failed, 0),
-            count("send/idle", Counted::Retrying, 0),
+            count("ReceiveLocation", Counted::Streams, 3),
+            count("ReceiveLocation/in", Counted::Streams, 12),
+            count("Subscription/orders", Counted::Journeys, 11),
+            count("SendPort/out", Counted::Messages, 10),
+            count("SendPort/out", Counted::Failed, 2),
+            count("SendPort/out", Counted::Retrying, 1),
+            count("SendPort/out", Counted::Latency, 12_345),
+            count("SendPort/idle", Counted::Messages, 0),
+            count("SendPort/idle", Counted::Failed, 0),
+            count("SendPort/idle", Counted::Retrying, 0),
             count("pressure/send-pool", Counted::Threads, 4),
             count("", Counted::Failed, 2),
         ],
@@ -89,14 +89,14 @@ fn a_row_per_location_subscription_and_port_with_what_moved_and_the_mood_said() 
     assert_eq!(
         rows,
         [
-            ("process/orders", "11 Journeys routed", "fine"),
-            ("receive/in", "12 Streams taken", "fine"),
-            ("send/idle", "0 sent, 0 failed", "fine"),
+            ("ReceiveLocation/in", "12 Streams taken", "fine"),
+            ("SendPort/idle", "0 sent, 0 failed", "fine"),
             (
-                "send/out",
+                "SendPort/out",
                 "10 sent, 2 failed, drop to arrival 12.34 ms",
                 "stressed"
             ),
+            ("Subscription/orders", "11 Journeys routed", "fine"),
         ]
     );
     let tally: Vec<(&str, u64)> = answer["tally"]
@@ -121,7 +121,7 @@ fn a_row_per_location_subscription_and_port_with_what_moved_and_the_mood_said() 
 
 #[test]
 fn a_send_port_in_full_says_its_latency_its_steps_and_rests_on_its_figures() {
-    let full = &opened(Some("send/out"))["full"];
+    let full = &opened(Some("SendPort/out"))["full"];
     let says = full["says"].as_str().expect("says");
     assert!(
         says.contains("sent 10 Messages and 2 failed; 1 wait for a retry"),
@@ -139,8 +139,8 @@ fn a_send_port_in_full_says_its_latency_its_steps_and_rests_on_its_figures() {
     assert!(behind.iter().all(|one| one["kind"] == "figure"));
     assert!(behind.iter().any(|one| one["counted"] == "latency_us"
         && one["value"] == 12_345
-        && one["scope"] == format!("{}/send/out", node())));
-    let idle = &opened(Some("send/idle"))["full"]["says"];
+        && one["scope"] == format!("{}/SendPort/out", node())));
+    let idle = &opened(Some("SendPort/idle"))["full"]["says"];
     assert!(
         idle.as_str().is_some_and(|says| says
             .ends_with("It has sent nothing since the node started, so no send was timed.")),

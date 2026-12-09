@@ -17,7 +17,8 @@ local`, else `xmip-<node>`), and nothing else, so it says what every other
 surface of the node says (ADR-0072, amendment 2026-12-09; `src/lib.rs`,
 read by `report::published`). A node not running here is refused, in why.
 A row per Receive Location, Subscription and Send Port the node counted
-at, named beneath the node — `receive/orders`, `send/invoices` — with what
+at, named beneath the node by kind and name —
+`ReceivePort/Orders/ReceiveLocation/orders`, `SendPort/invoices` — with what
 moved through it since the node started: the Streams each Receive Location
 took, the Journeys each Subscription routed, the Messages each Send Port
 sent and those that failed, and the median from a document's drop to its

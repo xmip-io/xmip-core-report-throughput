@@ -82,7 +82,7 @@ pub fn sheet(node: &str, publication: &Publication) -> Sheet {
         .filter_map(|scope| {
             scope
                 .staged()
-                .and_then(|(stage, name)| line(scope, stage, name))
+                .and_then(|(stage, name)| line(scope, stage, &name))
         })
         .collect();
     Sheet {
