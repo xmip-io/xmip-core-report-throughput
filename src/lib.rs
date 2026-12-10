@@ -74,9 +74,10 @@ impl Probe for ThroughputReport {
 }
 
 /// What `publication`, the one node `node` publishes now, says moved
-/// through it.
+/// through it: each row borrows its name and its figures from
+/// `publication`.
 #[must_use]
-pub fn sheet(node: &str, publication: &Publication) -> Sheet {
+pub fn sheet<'p>(node: &str, publication: &'p Publication) -> Sheet<'p> {
     let lines = scopes(publication)
         .iter()
         .filter_map(|scope| {
@@ -86,7 +87,7 @@ pub fn sheet(node: &str, publication: &Publication) -> Sheet {
         })
         .collect();
     Sheet {
-        title: format!("What moved through node {node} since it started, as it measured it"),
+        title: format!("What moved through node {node} since it started, as it measured it").into(),
         row: ROW,
         detail: DETAIL,
         states: &MOODS,
@@ -96,7 +97,7 @@ pub fn sheet(node: &str, publication: &Publication) -> Sheet {
 
 /// The row of `scope`, `name` beneath `stage`: none where it counted
 /// nothing that moved.
-fn line(scope: &Scope<'_>, stage: Stage, name: &str) -> Option<Line> {
+fn line<'p>(scope: &Scope<'p>, stage: Stage, name: &str) -> Option<Line<'p>> {
     let moved = scope.of(Counted::at(stage))?;
     let (detail, says) = match stage {
         Stage::Receive => (
@@ -116,10 +117,10 @@ fn line(scope: &Scope<'_>, stage: Stage, name: &str) -> Option<Line> {
         Stage::Send => sent(scope, name, moved),
     };
     Some(Line {
-        name: scope.beneath.to_string(),
-        detail,
+        name: scope.beneath.into(),
+        detail: detail.into(),
         state: scope.state(),
-        says: scope.told(says),
+        says: scope.told(says).into(),
         behind: scope.behind(),
         actions: Vec::new(),
     })
@@ -127,12 +128,12 @@ fn line(scope: &Scope<'_>, stage: Stage, name: &str) -> Option<Line> {
 
 /// A Send Port's detail and what was found: `sent` Messages, those that
 /// failed and wait for a retry, and the median from a document's drop to
-/// its arrival.
+/// its arrival, each written onto the words before it.
 fn sent(scope: &Scope<'_>, name: &str, sent: u64) -> (String, String) {
     let failed = scope.of(Counted::Failed).unwrap_or(0);
     let retrying = scope.of(Counted::Retrying).unwrap_or(0);
-    let detail = format!("{} sent, {} failed", grouped(sent), grouped(failed));
-    let says = format!(
+    let mut detail = format!("{} sent, {} failed", grouped(sent), grouped(failed));
+    let mut says = format!(
         "Since the node started, the Send Port {name} sent {} Messages and {} failed; {} wait \
          for a retry.",
         grouped(sent),
@@ -140,19 +141,22 @@ fn sent(scope: &Scope<'_>, name: &str, sent: u64) -> (String, String) {
         grouped(retrying)
     );
     match scope.of(Counted::Latency).map(milliseconds) {
-        Some(latency) => (
-            format!("{detail}, drop to arrival {latency}"),
-            format!(
-                "{says} From a document's drop to its arrival, the median of its latest sends \
-                 took {latency}."
-            ),
-        ),
-        None if sent == 0 => (
-            detail,
-            format!("{says} It has sent nothing since the node started, so no send was timed."),
-        ),
-        None => (detail, says),
+        Some(latency) => {
+            detail.push_str(", drop to arrival ");
+            detail.push_str(&latency);
+            says.push_str(
+                " From a document's drop to its arrival, the median of its latest sends \
+                 took ",
+            );
+            says.push_str(&latency);
+            says.push('.');
+        }
+        None if sent == 0 => {
+            says.push_str(" It has sent nothing since the node started, so no send was timed.");
+        }
+        None => {}
     }
+    (detail, says)
 }
 
 /// `micros` microseconds in milliseconds, to a hundredth: `12.34 ms`, as a
